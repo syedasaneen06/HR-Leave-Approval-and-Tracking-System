@@ -1,0 +1,90 @@
+﻿
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Applications</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f4fa;
+            padding: 30px;
+            color: #263653;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 13px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #243d78;
+            color: white;
+        }
+
+        a {
+            color: #243d78;
+        }
+    </style>
+</head>
+
+<body>
+<div style="width:100%; background:white; padding:12px; text-align:center; box-sizing:border-box; border-bottom:3px solid #78143f;">
+    <img src="/images/college-logo.png"
+         alt="GSSS College"
+         style="width:100%; max-width:750px; height:auto; display:block; margin:auto;">
+</div>
+<div class="container">
+
+    <a th:href="@{/faculty/dashboard}">â† Back to Dashboard</a>
+
+    <h1>My Leave Applications</h1>
+
+    <p th:if="${success}" th:text="${success}"></p>
+    <p th:if="${error}" th:text="${error}"></p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Application ID</th>
+            <th>From Date</th>
+            <th>To Date</th>
+            <th>Reason</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="app : ${applications}">
+            <td th:text="${app.id}"></td>
+            <td th:text="${app.fromDate}"></td>
+            <td th:text="${app.toDate}"></td>
+            <td th:text="${app.reason}"></td>
+            <td th:text="${app.status}"></td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(applications)}">
+            <td colspan="5">No leave applications submitted yet.</td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+</body>
+</html>
+

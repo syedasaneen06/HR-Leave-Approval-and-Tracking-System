@@ -1,0 +1,414 @@
+package com.gsss.hrapproval;
+
+import com.lowagie.text.*;
+import com.lowagie.text.pdf.PdfWriter;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.ClassPathResource;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.awt.Color;
+
+@Controller
+public class PdfReportController {
+
+    private final LeaveApplicationRepository leaves;
+    private final AppUserRepository users;
+    private final ResponsibilityAssignmentRepository responsibilities;
+    private final ApprovalHistoryRepository history;
+
+    public PdfReportController(
+            LeaveApplicationRepository leaves,
+            AppUserRepository users,
+            ResponsibilityAssignmentRepository responsibilities,
+            ApprovalHistoryRepository history) {
+
+        this.leaves = leaves;
+        this.users = users;
+        this.responsibilities = responsibilities;
+        this.history = history;
+    }
+
+    @GetMapping("/mainhr/report/pdf")
+    public ResponseEntity<byte[]> downloadPdf()
+            throws Exception {
+
+        return generatePdf(null);
+    }
+
+    @GetMapping("/mainhr/report/pdf/faculty/{facultyId}")
+    public ResponseEntity<byte[]> downloadFacultyPdf(
+            @org.springframework.web.bind.annotation.PathVariable("facultyId")
+            Long facultyId) throws Exception {
+
+        var faculty = users.findById(facultyId);
+
+        if (faculty.isEmpty() ||
+                !"FACULTY".equals(faculty.get().getRole())) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return generatePdf(facultyId);
+    }
+
+    @GetMapping("/faculty/report/pdf")
+    public ResponseEntity<byte[]> downloadMyPdf(
+            java.security.Principal principal)
+            throws Exception {
+
+        var faculty = users.findByUsername(
+                principal.getName());
+
+        if (faculty.isEmpty() ||
+                !"FACULTY".equals(faculty.get().getRole())) {
+
+            return ResponseEntity.status(403).build();
+        }
+
+        return generatePdf(faculty.get().getId());
+    }
+
+    @GetMapping("/mainhr/report/pdf/leave/{leaveId}")
+    public ResponseEntity<byte[]> downloadSingleLeavePdf(
+            @org.springframework.web.bind.annotation.PathVariable("leaveId")
+            Long leaveId) throws Exception {
+
+        var leave = leaves.findById(leaveId);
+
+        if (leave.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return generatePdf(
+                leave.get().getApplicantId(), leaveId);
+    }
+
+    @GetMapping("/faculty/report/pdf/leave/{leaveId}")
+    public ResponseEntity<byte[]> downloadMySingleLeavePdf(
+            @org.springframework.web.bind.annotation.PathVariable("leaveId")
+            Long leaveId,
+            java.security.Principal principal)
+            throws Exception {
+
+        var faculty = users.findByUsername(
+                principal.getName());
+
+        var leave = leaves.findById(leaveId);
+
+        if (faculty.isEmpty() || leave.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!"FACULTY".equals(faculty.get().getRole()) ||
+                !java.util.Objects.equals(
+                    faculty.get().getId(),
+                    leave.get().getApplicantId())) {
+
+            return ResponseEntity.status(403).build();
+        }
+
+        return generatePdf(faculty.get().getId(), leaveId);
+    }
+
+    private ResponseEntity<byte[]> generatePdf(Long facultyId)
+            throws Exception {
+
+        return generatePdf(facultyId, null);
+    }
+
+    private ResponseEntity<byte[]> generatePdf(
+            Long facultyId, Long leaveId)
+            throws Exception {
+
+        ByteArrayOutputStream output =
+                new ByteArrayOutputStream();
+
+        Document document = new Document(PageSize.A4);
+
+        PdfWriter.getInstance(document, output);
+        document.open();
+
+        Font title = FontFactory.getFont(
+                FontFactory.HELVETICA_BOLD,
+                18, new Color(120, 20, 63));
+
+        Font heading = FontFactory.getFont(
+                FontFactory.HELVETICA_BOLD,
+                13, new Color(23, 54, 93));
+
+        Font normal = FontFactory.getFont(
+                FontFactory.HELVETICA, 11);
+
+        ClassPathResource logo =
+                new ClassPathResource(
+                    "static/images/college-logo.png");
+
+        if (logo.exists()) {
+            try (InputStream input = logo.getInputStream()) {
+
+                Image image = Image.getInstance(
+                        input.readAllBytes());
+
+                image.scaleToFit(510, 110);
+                image.setAlignment(Element.ALIGN_CENTER);
+
+                document.add(image);
+            }
+        }
+
+        Paragraph reportTitle = new Paragraph(
+                (leaveId != null ? "Individual Leave Application Report" : (facultyId == null ? "Consolidated Faculty Leave Report" : "Individual Faculty Leave Report")), title);
+
+        reportTitle.setAlignment(Element.ALIGN_CENTER);
+        reportTitle.setSpacingBefore(15);
+        reportTitle.setSpacingAfter(15);
+
+        document.add(reportTitle);
+
+        document.add(new Paragraph(
+                "Generated on: " +
+                LocalDateTime.now().format(
+                    DateTimeFormatter.ofPattern(
+                        "dd-MM-yyyy HH:mm")), normal));
+
+        document.add(new Paragraph(
+                "Generated by: Main HR Department", normal));
+
+        var applications = facultyId == null
+                ? leaves.findAll()
+                : leaves.findByApplicantIdOrderBySubmittedAtDesc(facultyId);
+
+        if (leaveId != null) {
+            applications = applications.stream()
+                    .filter(a -> leaveId.equals(a.getId()))
+                    .toList();
+        }
+
+        if (facultyId != null) {
+
+            var selectedFaculty = users.findById(facultyId)
+                    .orElseThrow();
+
+            document.add(new Paragraph(
+                    "Faculty Name: " +
+                    safe(selectedFaculty.getFullName()), normal));
+
+            document.add(new Paragraph(
+                    "Faculty ID: " + facultyId, normal));
+
+            document.add(new Paragraph(
+                    "Department: " +
+                    safe(selectedFaculty.getDepartment()), normal));
+        }
+
+        long approved = applications.stream()
+                .filter(a -> "APPROVED".equals(a.getStatus()))
+                .count();
+
+        long rejected = applications.stream()
+                .filter(a -> "REJECTED".equals(a.getStatus()))
+                .count();
+
+        long pending = applications.size()
+                - approved - rejected;
+
+        document.add(new Paragraph(" "));
+        document.add(new Paragraph("REPORT SUMMARY", heading));
+
+        document.add(new Paragraph(
+                "Total Applications: " + applications.size(),
+                normal));
+
+        document.add(new Paragraph(
+                "Approved: " + approved, normal));
+
+        document.add(new Paragraph(
+                "Rejected: " + rejected, normal));
+
+        document.add(new Paragraph(
+                "Pending: " + pending, normal));
+
+        if (applications.isEmpty()) {
+            document.add(new Paragraph(
+                    "No leave applications found.", normal));
+        }
+
+        for (var application : applications) {
+
+            document.add(new Paragraph(" "));
+
+            document.add(new Paragraph(
+                    "LEAVE APPLICATION #" + application.getId(),
+                    heading));
+
+            var faculty = users.findById(
+                    application.getApplicantId());
+
+            document.add(new Paragraph(
+                    "Faculty Name: " +
+                    faculty.map(AppUser::getFullName)
+                           .orElse("Unknown"), normal));
+
+            document.add(new Paragraph(
+                    "Department: " +
+                    faculty.map(AppUser::getDepartment)
+                           .orElse("Unknown"), normal));
+
+            document.add(new Paragraph(
+                    "From Date: " + application.getFromDate(),
+                    normal));
+
+            document.add(new Paragraph(
+                    "To Date: " + application.getToDate(),
+                    normal));
+
+            document.add(new Paragraph(
+                    "Reason: " + safe(application.getReason()),
+                    normal));
+
+            document.add(new Paragraph(
+                    "Current Status: " + application.getStatus(),
+                    normal));
+
+            document.add(new Paragraph(" "));
+
+            document.add(new Paragraph(
+                    "Responsibility Assignments", heading));
+
+            var assignments =
+                    responsibilities.findByLeaveApplicationId(
+                            application.getId());
+
+            if (assignments.isEmpty()) {
+                document.add(new Paragraph(
+                        "No responsibility assigned.", normal));
+            }
+
+            for (var assignment : assignments) {
+
+                String alternative = "Unknown";
+
+                if (assignment.getAlternativeFacultyId() != null) {
+
+                    alternative = users.findById(
+                            assignment.getAlternativeFacultyId())
+                            .map(AppUser::getFullName)
+                            .orElse("Unknown");
+                }
+
+                document.add(new Paragraph(
+                        "Alternative Faculty: " + alternative,
+                        normal));
+
+                document.add(new Paragraph(
+                        "Responsibility: " +
+                        safe(assignment.getResponsibilityDescription()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Response: " +
+                        safe(assignment.getResponseStatus()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Remarks: " +
+                        safe(assignment.getResponseRemarks()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Assigned At: " +
+                        safe(assignment.getAssignedAt()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Responded At: " +
+                        safe(assignment.getRespondedAt()),
+                        normal));
+
+                document.add(new Paragraph(" "));
+            }
+
+            document.add(new Paragraph(
+                    "Approval History", heading));
+
+            var records =
+                    history.findByLeaveApplicationIdOrderByActionAtAsc(
+                            application.getId());
+
+            if (records.isEmpty()) {
+                document.add(new Paragraph(
+                        "No approval history available.", normal));
+            }
+
+            for (var record : records) {
+
+                document.add(new Paragraph(
+                        "Role: " + safe(record.getApproverRole()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Processed By: " + safe(record.getApprovedBy()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Action: " + safe(record.getAction()),
+                        normal));
+
+                document.add(new Paragraph(
+                        "Status: " +
+                        safe(record.getPreviousStatus()) +
+                        " -> " +
+                        safe(record.getNewStatus()), normal));
+
+                document.add(new Paragraph(
+                        "Official Remarks: " +
+                        (record.getRemarks() == null ||
+                         record.getRemarks().isBlank()
+                         ? "No remarks recorded."
+                         : record.getRemarks()), normal));
+
+                document.add(new Paragraph(
+                        "Date and Time: " + safe(record.getActionAt()),
+                        normal));
+
+                document.add(new Paragraph(" "));
+            }
+
+            document.add(new Paragraph(
+                    "Final / Current Status: " +
+                    application.getStatus(), heading));
+
+            document.add(new Paragraph(
+                    "________________________________________",
+                    normal));
+        }
+
+        document.add(new Paragraph(" "));
+
+        document.add(new Paragraph(
+                "System Generated Report", heading));
+
+        document.add(new Paragraph(
+                "Faculty Leave Management and Approval System",
+                normal));
+
+        document.close();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=" + (leaveId != null ? "leave-" + leaveId + "-report.pdf" : (facultyId == null ? "consolidated-leave-report.pdf" : "faculty-" + facultyId + "-leave-report.pdf")))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(output.toByteArray());
+    }
+
+    private String safe(Object value) {
+        return value == null ? "-" : value.toString();
+    }
+}

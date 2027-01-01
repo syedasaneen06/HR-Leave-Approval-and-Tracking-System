@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Approval History</title>
+
+    <style>
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 25px;
+        }
+
+        .container {
+            margin: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background: #17365d;
+            color: white;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        a {
+            display: inline-block;
+            padding: 12px 18px;
+            background: #17365d;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h2>Main HR - Approval History</h2>
+
+    <p>Complete DFA State Transition Records</p>
+
+</header>
+
+<div class="container">
+
+    <a th:href="@{/mainhr/records}">
+        Back to Leave Records
+    </a>
+
+    <h2>Approval Audit Records</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Leave ID</th>
+
+                <th>Action By</th>
+
+                <th>Role</th>
+
+                <th>Action</th>
+
+                <th>Previous State</th>
+
+                <th>New State</th>
+
+                <th>Date and Time</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            <tr th:each="h : ${history}">
+
+                <td th:text="${h.leaveApplicationId}"></td>
+
+                <td th:text="${h.approvedBy}"></td>
+
+                <td th:text="${h.approverRole}"></td>
+
+                <td th:text="${h.action}"></td>
+
+                <td th:text="${h.previousStatus}"></td>
+
+                <td th:text="${h.newStatus}"></td>
+
+                <td th:text="${h.actionAt}"></td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(history)}">
+
+                <td colspan="7">
+                    No approval history available.
+                </td>
+
+            </tr>
+
+        </tbody>
+
+    </table>
+
+</div>
+
+</body>
+</html>

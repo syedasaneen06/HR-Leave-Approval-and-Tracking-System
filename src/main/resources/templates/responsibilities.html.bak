@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Faculty Responsibility Management</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4fa;
+            color: #243653;
+        }
+
+        header {
+            background: #243d78;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        select, textarea, input {
+            padding: 11px;
+            width: 100%;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #243d78;
+            color: white;
+            padding: 11px 17px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 4px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #243d78;
+            color: white;
+        }
+
+        .accept { background: #218838; }
+        .reject { background: #c62828; }
+
+        .success {
+            color: #166534;
+            background: #dcfce7;
+            padding: 12px;
+        }
+
+        .error {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 12px;
+        }
+
+        .PENDING {
+            color: #b7791f;
+            font-weight: bold;
+        }
+
+        .ACCEPTED {
+            color: #218838;
+            font-weight: bold;
+        }
+
+        .REJECTED {
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        a { color: #243d78; }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Faculty Leave Approval System</h2>
+    <p>Responsibility Management</p>
+</header>
+
+<div class="container">
+
+    <a th:href="@{/faculty/dashboard}">
+        Back to Dashboard
+    </a>
+
+    <h1>Manage Responsibilities</h1>
+
+    <p class="success"
+       th:if="${success}"
+       th:text="${success}"></p>
+
+    <p class="error"
+       th:if="${error}"
+       th:text="${error}"></p>
+
+    <!-- SECTION 1: ASSIGN OWN RESPONSIBILITIES -->
+
+    <div class="panel">
+
+        <h2>Assign My Responsibilities</h2>
+
+        <p>
+            Assign your academic duties to another
+            faculty member before leave approval.
+        </p>
+
+        <p th:if="${#lists.isEmpty(applications)}">
+            No unassigned leave applications.
+            Apply for leave first or check your
+            existing assignments below.
+        </p>
+
+        <form th:unless="${#lists.isEmpty(applications)}"
+              th:action="@{/responsibilities/assign}"
+              method="post">
+
+            <label>Select Your Leave Application</label>
+
+            <select name="leaveApplicationId" required>
+
+                <option value="">Select leave</option>
+
+                <option th:each="app : ${applications}"
+                        th:value="${app.id}"
+                        th:text="${'Leave ID: ' + app.id
+                        + ' | ' + app.fromDate
+                        + ' to ' + app.toDate}">
+                </option>
+
+            </select>
+
+            <label>Select Alternative Faculty</label>
+
+            <select name="alternativeFacultyId" required>
+
+                <option value="">Select faculty</option>
+
+                <option th:each="f : ${facultyList}"
+                        th:value="${f.id}"
+                        th:text="${f.fullName}">
+                </option>
+
+            </select>
+
+            <label>Responsibility Description</label>
+
+            <textarea name="description"
+                      rows="4"
+                      placeholder="Enter classes, laboratory sessions or other duties"
+                      required></textarea>
+
+            <button type="submit">
+                Assign Responsibility
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- SECTION 2: OUTGOING RESPONSIBILITIES -->
+
+    <div class="panel">
+
+        <h2>Responsibilities Assigned by Me</h2>
+
+        <table>
+
+            <thead>
+            <tr>
+                <th>Leave ID</th>
+                <th>Assigned Faculty</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+
+            <tbody>
+
+            <tr th:each="r : ${outgoing}">
+
+                <td th:text="${r.leaveApplicationId}"></td>
+
+                <td>
+                    <span th:each="f : ${facultyList}"
+                          th:if="${f.id == r.alternativeFacultyId}"
+                          th:text="${f.fullName}">
+                    </span>
+                </td>
+
+                <td th:text="${r.responsibilityDescription}">
+                </td>
+
+                <td th:text="${r.responseStatus}"
+                    th:class="${r.responseStatus}">
+                </td>
+
+                <td th:text="${r.responseRemarks}"></td>
+
+                <td>
+
+                    <form th:if="${r.responseStatus == 'REJECTED'
+                        and #lists.contains(editableLeaveIds,
+                        r.leaveApplicationId)}"
+                          th:action="@{/responsibilities/reassign/{id}(id=${r.id})}"
+                          method="post">
+
+                        <select name="alternativeFacultyId"
+                                required>
+
+                            <option value="">
+                                Select another faculty
+                            </option>
+
+                            <option th:each="f : ${facultyList}"
+                                    th:if="${f.id != r.alternativeFacultyId}"
+                                    th:value="${f.id}"
+                                    th:text="${f.fullName}">
+                            </option>
+
+                        </select>
+
+                        <button type="submit">
+                            Reassign
+                        </button>
+
+                    </form>
+
+                    <span th:if="${r.responseStatus == 'PENDING'}">
+                        Waiting for response
+                    </span>
+
+                    <span th:if="${r.responseStatus == 'ACCEPTED'}">
+                        Responsibility covered
+                    </span>
+
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(outgoing)}">
+                <td colspan="6">
+                    No responsibilities assigned by you.
+                </td>
+            </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- SECTION 3: INCOMING RESPONSIBILITIES -->
+
+    <div class="panel">
+
+        <h2>Responsibilities Assigned to Me</h2>
+
+        <table>
+
+            <thead>
+            <tr>
+                <th>Leave ID</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                <th>Response</th>
+            </tr>
+            </thead>
+
+            <tbody>
+
+            <tr th:each="r : ${incoming}">
+
+                <td th:text="${r.leaveApplicationId}"></td>
+
+                <td th:text="${r.responsibilityDescription}">
+                </td>
+
+                <td th:text="${r.responseStatus}"
+                    th:class="${r.responseStatus}">
+                </td>
+
+                <td th:text="${r.responseRemarks}"></td>
+
+                <td>
+
+                    <form th:if="${r.responseStatus == 'PENDING'}"
+                          th:action="@{/responsibilities/respond/{id}(id=${r.id})}"
+                          method="post">
+
+                        <input type="text"
+                               name="remarks"
+                               placeholder="Enter remarks">
+
+                        <button class="accept"
+                                name="action"
+                                value="ACCEPT">
+                            Accept
+                        </button>
+
+                        <button class="reject"
+                                name="action"
+                                value="REJECT">
+                            Reject
+                        </button>
+
+                    </form>
+
+                    <span th:unless="${r.responseStatus == 'PENDING'}">
+                        Response submitted
+                    </span>
+
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(incoming)}">
+                <td colspan="5">
+                    No responsibilities assigned to you.
+                </td>
+            </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>

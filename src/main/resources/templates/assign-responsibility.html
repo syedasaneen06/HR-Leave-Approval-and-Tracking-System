@@ -1,0 +1,219 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+
+    <meta charset="UTF-8">
+    <title>Responsibility Management</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4fa;
+            color: #243653;
+        }
+
+        header {
+            background: #243d78;
+            color: white;
+            padding: 25px;
+        }
+
+        .container {
+            background: white;
+            margin: 30px auto;
+            max-width: 1100px;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        select, textarea {
+            padding: 12px;
+            margin-top: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #243d78;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #243d78;
+            color: white;
+        }
+
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+
+</head>
+
+<body>
+<div style="width:100%; background:white; padding:12px; text-align:center; box-sizing:border-box; border-bottom:3px solid #78143f;">
+    <img src="/images/college-logo.png"
+         alt="GSSS College"
+         style="width:100%; max-width:750px; height:auto; display:block; margin:auto;">
+</div>
+
+<header>
+    <h2>HOD Responsibility Management</h2>
+</header>
+
+<div class="container">
+
+    <a th:href="@{/hod/dashboard}">
+        Back to HOD Dashboard
+    </a>
+
+    <h1>Assign Responsibility</h1>
+
+    <p class="success"
+       th:if="${success}"
+       th:text="${success}"></p>
+
+    <p class="error"
+       th:if="${error}"
+       th:text="${error}"></p>
+
+    <form th:action="@{/hod/responsibilities/assign}"
+          method="post">
+
+        <label>Select Approved Leave</label>
+
+        <select name="leaveApplicationId" required>
+
+            <option value="">Select leave application</option>
+
+            <option th:each="app : ${applications}"
+                    th:value="${app.id}"
+                    th:text="${'Leave ID: ' + app.id
+                    + ' | Faculty ID: ' + app.applicantId
+                    + ' | ' + app.reason}">
+            </option>
+
+        </select>
+
+        <label>Select Alternative Faculty</label>
+
+        <select name="alternativeFacultyId" required>
+
+            <option value="">Select faculty</option>
+
+            <option th:each="f : ${facultyList}"
+                    th:value="${f.id}"
+                    th:text="${f.fullName}">
+            </option>
+
+        </select>
+
+        <label>Responsibility Description</label>
+
+        <textarea name="description"
+                  rows="4"
+                  placeholder="Enter class or academic responsibility"
+                  required></textarea>
+
+        <button type="submit">
+            Assign Responsibility
+        </button>
+
+    </form>
+
+    <h2>All Responsibility Assignments</h2>
+
+    <table>
+
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Leave ID</th>
+            <th>Faculty ID</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Remarks</th>
+            <th>Reassign</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <tr th:each="r : ${assignments}">
+
+            <td th:text="${r.id}"></td>
+
+            <td th:text="${r.leaveApplicationId}"></td>
+
+            <td th:text="${r.alternativeFacultyId}"></td>
+
+            <td th:text="${r.responsibilityDescription}"></td>
+
+            <td th:text="${r.responseStatus}"></td>
+
+            <td th:text="${r.responseRemarks}"></td>
+
+            <td>
+
+                <form th:if="${r.responseStatus == 'REJECTED'}"
+                      th:action="@{/hod/responsibilities/reassign/{id}(id=${r.id})}"
+                      method="post">
+
+                    <select name="alternativeFacultyId" required>
+
+                        <option value="">Select faculty</option>
+
+                        <option th:each="f : ${facultyList}"
+                                th:value="${f.id}"
+                                th:text="${f.fullName}">
+                        </option>
+
+                    </select>
+
+                    <button type="submit">
+                        Reassign
+                    </button>
+
+                </form>
+
+                <span th:unless="${r.responseStatus == 'REJECTED'}">
+                    -
+                </span>
+
+            </td>
+
+        </tr>
+
+        </tbody>
+
+    </table>
+
+</div>
+
+</body>
+</html>

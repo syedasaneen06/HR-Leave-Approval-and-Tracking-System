@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Apply for Leave</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #142b4a;
+        }
+
+        header {
+            background: #142b4a;
+            color: white;
+            padding: 20px 5%;
+        }
+
+        .container {
+            background: white;
+            max-width: 650px;
+            width: 92%;
+            margin: 35px auto;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0001;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-family: Arial;
+            font-size: 15px;
+        }
+
+        button, .button {
+            background: #142b4a;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-block;
+            margin-top: 20px;
+        }
+
+        .error {
+            padding: 14px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 6px;
+        }
+
+        .notice {
+            background: #eff6ff;
+            padding: 15px;
+            border-radius: 6px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Faculty Leave Management System</h2>
+</header>
+
+<div class="container">
+
+    <h1>Apply for Leave</h1>
+
+    <div class="notice">
+        After submitting your leave application,
+        assign your responsibilities to an
+        alternative faculty member.
+        Responsibility acceptance is mandatory
+        before approval.
+    </div>
+
+    <p class="error"
+       th:if="${error}"
+       th:text="${error}">
+    </p>
+
+    <form th:action="@{/leave/apply}"
+          th:object="${leaveApplication}"
+          method="post">
+
+        <label for="fromDate">From Date</label>
+
+        <input id="fromDate"
+               type="date"
+               th:field="*{fromDate}"
+               required>
+
+        <label for="toDate">To Date</label>
+
+        <input id="toDate"
+               type="date"
+               th:field="*{toDate}"
+               required>
+
+        <label for="reason">Reason for Leave</label>
+
+        <textarea id="reason"
+                  th:field="*{reason}"
+                  rows="5"
+                  placeholder="Enter your reason"
+                  required></textarea>
+
+        <button type="submit">
+            Submit Application
+        </button>
+
+        <a class="button"
+           th:href="@{/faculty/dashboard}">
+            Back to Dashboard
+        </a>
+
+    </form>
+
+</div>
+
+</body>
+</html>

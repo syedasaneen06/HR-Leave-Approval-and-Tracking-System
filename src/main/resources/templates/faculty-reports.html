@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Faculty Leave Reports</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            color: #17365d;
+        }
+
+        .banner {
+            background: white;
+            padding: 12px;
+            text-align: center;
+            border-bottom: 3px solid #78143f;
+        }
+
+        .banner img {
+            width: 100%;
+            max-width: 750px;
+        }
+
+        header {
+            background: #142a45;
+            color: white;
+            padding: 25px 35px;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #17365d;
+            color: white;
+        }
+
+        a, button {
+            display: inline-block;
+            background: #17365d;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .download {
+            background: #198754;
+        }
+
+        .logout {
+            background: #b91c1c;
+        }
+
+        .navigation {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="banner">
+    <img th:src="@{/images/college-logo.png}"
+         alt="GSSS College">
+</div>
+
+<header>
+    <h2>Main HR - Faculty Leave Reports</h2>
+    <p>Download individual faculty leave records</p>
+</header>
+
+<div class="container">
+
+    <div class="navigation">
+
+        <a th:href="@{/mainhr/dashboard}">
+            Back to Dashboard
+        </a>
+
+        <a th:href="@{/mainhr/records}">
+            All Leave Records
+        </a>
+
+        <a th:href="@{/mainhr/report/pdf}">
+            Consolidated PDF
+        </a>
+
+        <form th:action="@{/logout}" method="post">
+            <button class="logout" type="submit">
+                Logout
+            </button>
+        </form>
+
+    </div>
+
+    <div class="panel">
+
+        <h2>Individual Faculty Reports</h2>
+
+        <p>
+            Select a faculty member to download their
+            complete leave report.
+        </p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Faculty ID</th>
+                    <th>Faculty Name</th>
+                    <th>Username</th>
+                    <th>Department</th>
+                    <th>Report</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="f : ${faculty}">
+
+                    <td th:text="${f.id}"></td>
+
+                    <td th:text="${f.fullName}"></td>
+
+                    <td th:text="${f.username}"></td>
+
+                    <td th:text="${f.department}"></td>
+
+                    <td>
+                        <a class="download"
+                           th:href="@{/mainhr/report/pdf/faculty/{id}(id=${f.id})}">
+                            Download PDF
+                        </a>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(faculty)}">
+                    <td colspan="5">
+                        No faculty members found.
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1 @@
+SHOW TABLES FROM hr_approval;
